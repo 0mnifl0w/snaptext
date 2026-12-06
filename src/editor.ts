@@ -9,6 +9,13 @@ export function imagePoint(x: number, y: number, bounds: { left: number; top: nu
 export function rectangle(a: Point, b: Point) {
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
 }
+export function selectionRect(a: Point, b: Point, width: number, height: number) {
+  const clamp = (point: Point) => ({x: Math.max(0,Math.min(width,point.x)), y: Math.max(0,Math.min(height,point.y))});
+  const r = rectangle(clamp(a), clamp(b));
+  const x = Math.floor(r.x), y = Math.floor(r.y);
+  const right = Math.min(width, Math.ceil(r.x + r.width)), bottom = Math.min(height, Math.ceil(r.y + r.height));
+  return r.width < 1 || r.height < 1 ? null : {x,y,width:right-x,height:bottom-y};
+}
 export function pushAction(state: Timeline, action: Action): Timeline { return { past: [...state.past, action], future: [] }; }
 export function undo(state: Timeline): Timeline {
   return state.past.length ? { past: state.past.slice(0, -1), future: [state.past[state.past.length - 1], ...state.future] } : state;

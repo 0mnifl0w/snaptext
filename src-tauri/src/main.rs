@@ -62,6 +62,6 @@ fn main() {
             if let Err(error) = tray_result { state.warnings.lock().unwrap().push(format!("Трей недоступен: {error}")); }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![commands::capture,commands::monitors,commands::recognize,commands::save_capture,commands::search_history,commands::load_history,commands::delete_history,commands::status,commands::initial_capture,commands::export_png])
+        .invoke_handler(tauri::generate_handler![commands::capture,commands::monitors,commands::recognize,commands::save_capture,commands::search_history,commands::load_history,commands::delete_history,commands::status,commands::initial_capture,commands::export_png,commands::selection_mode])
         .run(tauri::generate_context!()).expect("SnapText startup failed");
 }

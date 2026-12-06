@@ -12,4 +12,5 @@ export const api = {
   status: () => invoke<Status>('status'),
   initialCapture: () => invoke<boolean | null>('initial_capture'),
   exportPng: (png: string) => invoke<boolean>('export_png', { png }),
+  selectionMode: (active: boolean, index: number) => invoke<void>('selection_mode', {active,index}),
 };

@@ -21,7 +21,9 @@ SnapText — десктопное приложение для Windows и Linux: 
 
 ## Использование
 
-1. Нажмите **Новый снимок** или откройте изображение.
+1. Нажмите **Новый снимок** и выделите область мышью на полноэкранном снимке.
+   Отпустите кнопку для открытия области в редакторе; Escape отменяет захват.
+   Также можно открыть готовое изображение.
 2. Выберите инструмент и перетащите мышь по изображению.
 3. Нажмите **Распознать текст**, проверьте результат и скопируйте его.
 4. Сохраните PNG или снимок с текстом в историю.
@@ -100,6 +102,7 @@ sudo apt-get update
 sudo apt-get install -y build-essential curl pkg-config libssl-dev \
   libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
   libxdo-dev libxcb-randr0-dev libxcb-shm0-dev libgbm-dev libclang-dev \
+  libpipewire-0.3-dev libspa-0.2-dev \
   tesseract-ocr tesseract-ocr-rus tesseract-ocr-eng xdg-desktop-portal
 # Установите Rust stable и Node.js 22.12+ подходящим для вашей системы способом.
 npm ci

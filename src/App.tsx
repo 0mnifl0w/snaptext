@@ -4,6 +4,7 @@ import { api, type Entry, type Status } from './api';
 import { Editor, type EditorHandle } from './ScreenshotEditor';
 import type { Tool } from './editor';
 import { recognizeAtRevision } from './ocrRevision';
+import { RegionSelection } from './RegionSelection';
 
 const tools: { id: Tool; icon: string; label: string; key: string }[] = [
   { id: 'crop', icon: '⌗', label: 'Обрезка', key: '1' },
@@ -35,6 +36,8 @@ export default function App() {
   const [autoOcr, setAutoOcr] = useState(false);
   const [changed, setChanged] = useState(false);
   const revision = useRef(0);
+  const [region, setRegion] = useState<{source:string;ocr:boolean} | null>(null);
+  const selecting = useRef(false);
 
   const openImage = (image: string, extracted = '') => {
     revision.current += 1;
@@ -69,8 +72,10 @@ export default function App() {
   }, [settings]);
 
   const capture = (ocr = false) => void run('Захват экрана…', async () => {
+    if (selecting.current) return;
     const image = await api.capture(monitor);
-    openImage(image); setAutoOcr(ocr);
+    await api.selectionMode(true,monitor);
+    selecting.current=true;setRegion({source:image,ocr});
   });
   captureRef.current = capture;
 
@@ -107,6 +112,7 @@ export default function App() {
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
+      if (selecting.current) return;
       if (gate.current) { if (event.ctrlKey && ['z', 's'].includes(event.key.toLowerCase())) event.preventDefault(); return; }
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
       if (event.ctrlKey && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? editor.current?.redo() : editor.current?.undo(); }
@@ -119,7 +125,15 @@ export default function App() {
 
   const onEdit = useCallback(() => { revision.current += 1; setText(''); setChanged(true); }, []);
 
+  const finishRegion = (png?:string) => void run('Завершение выделения…',async()=>{
+    const pending=region;
+    await api.selectionMode(false,monitor);
+    setRegion(null);selecting.current=false;
+    if(png && pending){openImage(png);setAutoOcr(pending.ocr);}
+  });
+
   return <div className="app-shell">
+    {region && <RegionSelection source={region.source} onSelect={png=>finishRegion(png)} onCancel={()=>finishRegion()} />}
     <aside className="sidebar">
       <div className="brand"><span className="brand-icon">⌗</span><div>SnapText<span className="brand-sub">CAPTURE. EXTRACT. KEEP.</span></div></div>
       <button className="capture-button" disabled={!!busy} onClick={() => capture()}><span>＋</span> Новый снимок <kbd>⌃ ⇧ S</kbd></button>

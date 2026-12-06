@@ -15,6 +15,8 @@ pub struct AppState {
     pub tessdata: Option<PathBuf>,
     pub warnings: Mutex<Vec<String>>,
     pub initial_capture: Mutex<Option<bool>>,
+    pub selection_window:
+        Mutex<Option<(tauri::PhysicalPosition<i32>, tauri::PhysicalSize<u32>, bool)>>,
 }
 
 #[derive(Serialize)]
@@ -166,6 +168,53 @@ pub fn initial_capture(state: State<'_, AppState>) -> Result<Option<bool>, Strin
         .take())
 }
 
+#[tauri::command]
+pub fn selection_mode(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    active: bool,
+    index: usize,
+) -> Result<(), String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or("Main window missing")?;
+    let mut previous = state
+        .selection_window
+        .lock()
+        .map_err(|error| error.to_string())?;
+    if active {
+        if previous.is_some() {
+            return Ok(());
+        }
+        let position = window.outer_position().map_err(|e| e.to_string())?;
+        let size = window.inner_size().map_err(|e| e.to_string())?;
+        let maximized = window.is_maximized().map_err(|e| e.to_string())?;
+        *previous = Some((position, size, maximized));
+        #[cfg(not(target_os = "linux"))]
+        if let Ok(monitors) = xcap::Monitor::all() {
+            if let Some(monitor) = monitors.get(index) {
+                if let (Ok(x), Ok(y)) = (monitor.x(), monitor.y()) {
+                    let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+                }
+            }
+        }
+        #[cfg(target_os = "linux")]
+        let _ = index;
+        if let Err(error) = window.set_fullscreen(true) {
+            *previous = None;
+            return Err(error.to_string());
+        }
+    } else if let Some((position, size, maximized)) = previous.take() {
+        window.set_fullscreen(false).map_err(|e| e.to_string())?;
+        window.set_position(position).map_err(|e| e.to_string())?;
+        window.set_size(size).map_err(|e| e.to_string())?;
+        if maximized {
+            window.maximize().map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
 pub fn setup(app: &tauri::App) -> Result<AppState> {
     let root = app.path().app_data_dir()?;
     History::open(&root)?;
@@ -208,5 +257,6 @@ pub fn setup(app: &tauri::App) -> Result<AppState> {
         tessdata,
         warnings: Mutex::new(warnings),
         initial_capture: Mutex::new(initial),
+        selection_window: Mutex::new(None),
     })
 }

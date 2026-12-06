@@ -14,11 +14,34 @@ pub struct Ocr {
     timeout: Duration,
 }
 
+// Tauri resolves Windows resource paths using verbatim syntax. Tesseract's
+// C runtime does not reliably open those paths, although Rust can stat them.
+fn engine_path(path: &std::path::Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::{OsStrExt, OsStringExt};
+        let units: Vec<u16> = path.as_os_str().encode_wide().collect();
+        let prefix: Vec<u16> = r"\\?\".encode_utf16().collect();
+        let unc: Vec<u16> = r"\\?\UNC\".encode_utf16().collect();
+        if units.starts_with(&unc) {
+            let plain: Vec<u16> = r"\\"
+                .encode_utf16()
+                .chain(units[unc.len()..].iter().copied())
+                .collect();
+            return std::ffi::OsString::from_wide(&plain).into();
+        }
+        if units.starts_with(&prefix) {
+            return std::ffi::OsString::from_wide(&units[prefix.len()..]).into();
+        }
+    }
+    path.to_owned()
+}
+
 impl Ocr {
     pub fn new(executable: PathBuf, tessdata: Option<PathBuf>, timeout: Duration) -> Self {
         Self {
-            executable,
-            tessdata,
+            executable: engine_path(&executable),
+            tessdata: tessdata.map(|path| engine_path(&path)),
             timeout,
         }
     }
@@ -50,8 +73,8 @@ impl Ocr {
             }
         }
         command
-            .arg(&input)
-            .arg(&output)
+            .arg(engine_path(&input))
+            .arg(engine_path(&output))
             .args(["-l", "rus+eng", "--psm", "6"])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -99,6 +122,19 @@ impl Ocr {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn external_engine_paths_drop_verbatim_prefix_and_preserve_unc() {
+        assert_eq!(
+            engine_path(std::path::Path::new(r"\\?\C:\Snap Text\tessdata")),
+            PathBuf::from(r"C:\Snap Text\tessdata")
+        );
+        assert_eq!(
+            engine_path(std::path::Path::new(r"\\?\UNC\server\share\models")),
+            PathBuf::from(r"\\server\share\models")
+        );
+    }
 
     #[test]
     fn missing_model_is_reported_before_engine_launch() {
