@@ -1,0 +1,20 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SnapText",
+  "version": "0.1.0",
+  "identifier": "io.snaptext.desktop",
+  "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:1420", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
+  "app": {
+    "windows": [{ "label": "main", "title": "SnapText", "width": 1280, "height": 850, "minWidth": 900, "minHeight": 650 }],
+    "security": { "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "resources": { "../resources/ocr/": "ocr/", "../resources/notices/": "notices/" },
+    "shortDescription": "Offline screenshot editor and Russian/English OCR",
+    "category": "Utility",
+    "linux": { "deb": { "depends": ["tesseract-ocr", "tesseract-ocr-rus", "tesseract-ocr-eng", "xdg-desktop-portal"] } }
+  }
+}

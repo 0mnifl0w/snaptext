@@ -1,0 +1,4 @@
+[workspace]
+members = ["crates/snaptext-core"]
+exclude = ["src-tauri"]
+resolver = "2"

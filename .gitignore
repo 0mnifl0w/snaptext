@@ -1,0 +1,15 @@
+/target/
+/src-tauri/target/
+/src-tauri/gen/
+/node_modules/
+/dist/
+/resources/ocr/
+/.tools/
+/.worktrees/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+*.log

@@ -1,0 +1,51 @@
+name: Checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  core-and-ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install OCR for required integration test
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-rus tesseract-ocr-eng
+      - run: cargo fmt --all -- --check
+      - run: cargo test --workspace
+      - run: cargo test -p snaptext-core --test ocr_real -- --ignored
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Linux native dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libxdo-dev libxcb-randr0-dev libxcb-shm0-dev libgbm-dev libclang-dev
+      - name: Development resource directory
+        shell: bash
+        run: mkdir -p resources/ocr && printf 'Development check; OCR runtime is prepared for release builds.\n' > resources/ocr/DEVELOPMENT.txt
+      - run: npm ci
+      - run: npm run build
+      - run: cargo check --locked --manifest-path src-tauri/Cargo.toml
