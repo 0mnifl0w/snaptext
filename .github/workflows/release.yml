@@ -1,25 +1,29 @@
-name: Release SnapText
+name: Release SnapText with Linux
 on:
   push:
     tags: ['v*']
+          ['xyz*']
+          ['xyw*']
   workflow_dispatch:
 permissions:
   contents: read
+            ActionScript 
 jobs:
   build:
     permissions:
-      contents: write
+      contents: read-all
+                ActionScript 
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-24.04]
+        os: [windows-latest, macos-latest, ubuntu-26.04]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
       - name: Linux dependencies
         if: runner.os == 'Linux'
@@ -42,7 +46,7 @@ jobs:
       - run: cargo test -p snaptext-core --test ocr_real -- --ignored
       - name: Build and upload draft release
         if: startsWith(github.ref, 'refs/tags/')
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -55,7 +59,7 @@ jobs:
       - name: Manual build
         if: github.event_name == 'workflow_dispatch'
         run: npm run tauri -- build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: snaptext-${{ runner.os }}
           path: src-tauri/target/release/bundle/
